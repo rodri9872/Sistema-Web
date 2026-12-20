@@ -14,7 +14,7 @@ export type CustomField = {
   active: boolean;
 };
 export type ClientLite = { id: Id; name: string; company: string | null; owner_id: string | null };
-export type OptionItem = { id: Id; list_key: "via" | "cierre" | "tipo_pago"; value: string; color: string; sort_order: number; is_won: boolean; active: boolean };
+export type OptionItem = { id: Id; list_key: "via" | "cierre" | "tipo_pago" | "tipo_cliente"; value: string; color: string; sort_order: number; is_won: boolean; active: boolean };
 export type Call = {
   id: Id;
   scheduled_on: string | null;

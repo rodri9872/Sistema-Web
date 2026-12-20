@@ -34,6 +34,7 @@ export default function ConfiguracionPage() {
         { value: "via", label: "Vía" },
         { value: "cierre", label: "Cierre" },
         { value: "tipo_pago", label: "Tipo de pago" },
+        { value: "tipo_cliente", label: "Tipo de cliente" },
       ]),
       { field: "value", headerName: "Opción", minWidth: 180 },
       colorColumn(),
@@ -114,7 +115,7 @@ export default function ConfiguracionPage() {
       {tab === "listas" && (
         <>
           <p className="text-sm text-slate-600">
-            Opciones de las columnas <b>Vía</b>, <b>Cierre</b> y <b>Tipo de pago</b> de Llamadas. Agregá, cambiá el nombre o el color, o
+            Opciones de las columnas <b>Vía</b>, <b>Cierre</b>, <b>Tipo de pago</b> y <b>Tipo de cliente</b> de Llamadas. Agregá, cambiá el nombre o el color, o
             desactivá las que no uses. Marcá “Cuenta como venta” en las opciones de Cierre que son una venta.
           </p>
           <EditableGrid
