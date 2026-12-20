@@ -22,6 +22,7 @@ export default function LlamadasPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [month, setMonth] = useState("");
+  const [clientType, setClientType] = useState<string>(""); // "" = todos, "__none" = sin definir
 
   const statusById = useMemo(() => new Map(callStatuses.map((s) => [s.id, s])), [callStatuses]);
 
@@ -36,6 +37,10 @@ export default function LlamadasPage() {
       },
       selectColumn("setter_id", "Setter", people, { width: 140 }),
       { field: "contact_name", headerName: "Nombre", width: 180 },
+      selectColumn("client_type", "Tipo de cliente", listOptions(options, "tipo_cliente"), {
+        width: 140,
+        headerTooltip: "Nuevo = se le habla por primera vez. Repesca = se le vuelve a hablar con una oferta. Las opciones se cambian en Configuración > Listas desplegables.",
+      }),
       selectColumn(
         "country",
         "País",
@@ -131,12 +136,14 @@ export default function LlamadasPage() {
   }, [plans, profiles, callStatuses, customFields, options]);
 
   const externalFilter = useMemo(() => {
-    if (!onlyMine && status === null && range === "todas" && !from && !to) return undefined;
+    if (!onlyMine && status === null && range === "todas" && !from && !to && !clientType) return undefined;
     return (r: Record<string, unknown>) => {
       const t = today();
       const in7 = new Date(new Date(t).getTime() + 7 * 86400000).toISOString().slice(0, 10);
       if (onlyMine && r.user_id !== me?.id && r.setter_id !== me?.id) return false;
       if (status !== null && r.status_id !== status) return false;
+      if (clientType === "__none" && r.client_type) return false;
+      if (clientType && clientType !== "__none" && r.client_type !== clientType) return false;
       if (from || to) {
         const fd = (r[dateField] as string | null) ?? "";
         if (!fd || (from && fd < from) || (to && fd > to)) return false;
@@ -150,7 +157,7 @@ export default function LlamadasPage() {
       }
       return true;
     };
-  }, [onlyMine, status, range, me?.id, statusById, from, to, dateField]);
+  }, [onlyMine, status, range, me?.id, statusById, from, to, dateField, clientType]);
 
   const pickMonth = (ym: string) => {
     setMonth(ym);
@@ -200,6 +207,18 @@ export default function LlamadasPage() {
       </div>
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-white p-2">
         <label className="flex flex-col text-xs text-slate-500">
+          Tipo de cliente
+          <select className="input mt-0.5" value={clientType} onChange={(e) => setClientType(e.target.value)}>
+            <option value="">Todos</option>
+            {listOptions(options, "tipo_cliente").map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+            <option value="__none">Sin definir</option>
+          </select>
+        </label>
+        <label className="flex flex-col text-xs text-slate-500">
           Filtrar por
           <select className="input mt-0.5" value={dateField} onChange={(e) => setDateField(e.target.value as typeof dateField)}>
             <option value="scheduled_date">Fecha de la llamada</option>
@@ -242,14 +261,16 @@ export default function LlamadasPage() {
       </div>
       <EditableGrid
         table="calls"
-        stateKey="calls_v5"
+        stateKey="calls_v6"
         columns={columns}
         exportName="llamadas"
-        pdfTitle={
-          from || to
-            ? `Llamadas · ${from ? from.split("-").reverse().join("/") : "…"} al ${to ? to.split("-").reverse().join("/") : "…"}`
-            : "Llamadas"
-        }
+        pdfTitle={[
+          "Llamadas",
+          clientType ? (clientType === "__none" ? "Sin tipo de cliente" : clientType) : "",
+          from || to ? `${from ? from.split("-").reverse().join("/") : "…"} al ${to ? to.split("-").reverse().join("/") : "…"}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         orderBy={{ column: "scheduled_on", ascending: false }}
         height="calc(100vh - 330px)"
         newRow={() => ({
@@ -257,6 +278,7 @@ export default function LlamadasPage() {
           setter_id: me?.id ?? null,
           status_id: callStatuses.find((s) => s.active)?.id ?? null,
           scheduled_date: null,
+          client_type: listOptions(options, "tipo_cliente")[0]?.value ?? null,
         })}
         externalFilter={externalFilter}
         toolbar={
